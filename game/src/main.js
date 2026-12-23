@@ -212,14 +212,23 @@ function update(dt) {
         beep(740, 0.16);
       }
     }
-    // Spice flames + drift smoke.
+    // Spice flames + broth-steam drift smoke: big flame tongues in the
+    // level colour, plus pale steam puffs that swell as they rise, so a
+    // drifting kart reads at a glance even in a still frame.
     if (live && (k.speed || 0) > 200 && (k.drifting || spiceLevel(k.spice) >= 2 || k.boost > 0)) {
       const lvl = spiceLevel(k.spice);
       state.particles.push({
         x: k.x - Math.cos(k.angle) * 52, y: k.y - Math.sin(k.angle) * 52,
         vx: -Math.cos(k.angle) * 120 + (rnd() - 0.5) * 60,
         vy: -Math.sin(k.angle) * 120 + (rnd() - 0.5) * 60,
-        life: 0.4, color: SPICE_LEVELS[lvl].color, size: 7 + lvl * 4 + rnd() * 6, flame: true,
+        life: 0.45, color: SPICE_LEVELS[lvl].color, size: 9 + lvl * 5 + rnd() * 7, flame: true,
+      });
+      if (k.drifting || lvl === 3) state.particles.push({
+        x: k.x - Math.cos(k.angle) * 40 + (rnd() - 0.5) * 36,
+        y: k.y - Math.sin(k.angle) * 40 + (rnd() - 0.5) * 36,
+        vx: -Math.cos(k.angle) * 55 + (rnd() - 0.5) * 40,
+        vy: -Math.sin(k.angle) * 55 - 46,
+        life: 0.8, color: '#fff6e0', size: 13 + rnd() * 9, steam: true,
       });
     }
     if (k.player && live) {
@@ -311,8 +320,8 @@ function drawWorld() {
   if (staticWorld) ctx.drawImage(staticWorld, 0, 0);
 
   // Steam curls rising off the soup.
-  ctx.strokeStyle = 'rgba(255,246,224,.5)';
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = 'rgba(255,246,224,.62)';
+  ctx.lineWidth = 13;
   ctx.lineCap = 'round';
   for (let i = 0; i < 7; i++) {
     const sx = 850 + i * 190, sy = 820 + (i % 3) * 190;
@@ -362,10 +371,11 @@ function drawWorld() {
     ctx.fillText('?', pad.x, pad.y + 2 + bob);
   }
   for (const p of state.particles) {
-    ctx.globalAlpha = Math.min(1, p.life * 2.4);
+    // Steam swells and fades as it rises; flames shrink as they burn out.
+    ctx.globalAlpha = p.steam ? Math.min(0.5, p.life * 0.75) : Math.min(1, p.life * 2.4);
     ctx.fillStyle = p.color;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size * (p.flame ? p.life * 1.8 : 1), 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, p.size * (p.flame ? p.life * 1.8 : p.steam ? 1.7 - p.life : 1), 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -395,7 +405,7 @@ function drawHud() {
   ctx.fillText('BAKSO BOWL GRAND PRIX', 36, 40);
   ctx.font = '700 16px Arial';
   ctx.fillStyle = '#ffd94d';
-  ctx.fillText('8 racers · 3 laps · drift = spicier = faster', 37, 66);
+  ctx.fillText('8 racers · 3 laps · 4 spice levels · 4 items', 37, 66);
   // Lap + clock.
   plaque(W - 252, 14, 234, 66);
   ctx.fillStyle = '#fff3d6';
@@ -426,30 +436,36 @@ function drawHud() {
     ctx.textAlign = 'left';
     ctx.fillText((i + 1) + '. ' + k.nameTag.replace('YOU · ', ''), 60, y);
   });
-  // Spice meter: four segments, one per level, chili flame at the tip.
-  plaque(18, H - 146, 420, 102);
+  // Spice meter: four wide segments, one per level, chili flame at the tip.
+  // Segments are 100px so even INFERNO sits inside its pill with margin.
+  plaque(18, H - 146, 464, 102);
   ctx.font = '900 19px Arial';
   ctx.fillStyle = '#fff3d6';
   ctx.textAlign = 'left';
   ctx.fillText('SPICE LEVEL', 38, H - 120);
   ctx.fillStyle = SPICE_LEVELS[lvl].color;
-  ctx.font = '900 27px Arial';
+  ctx.font = '900 25px Arial';
   ctx.fillText(SPICE_LEVELS[lvl].name + ' ' + '🌶'.repeat(lvl + 1), 196, H - 120);
   for (let i = 0; i < 4; i++) {
-    const x = 38 + i * 96;
-    roundRect(ctx, x, H - 100, 86, 30, 9);
+    const x = 38 + i * 108;
+    roundRect(ctx, x, H - 100, 100, 30, 9);
     ctx.fillStyle = 'rgba(255,243,214,.16)';
     ctx.fill();
     const fill = Math.max(0, Math.min(1, (p.spice - i * 25) / 25));
     if (fill > 0) {
-      roundRect(ctx, x, H - 100, 86 * fill, 30, 9);
+      roundRect(ctx, x, H - 100, 100 * fill, 30, 9);
       ctx.fillStyle = SPICE_LEVELS[i].color;
       ctx.fill();
     }
-    ctx.font = '900 13px Arial';
-    ctx.fillStyle = fill > 0.45 ? '#3a1c0d' : 'rgba(255,243,214,.75)';
+    // Cream label with a dark outline stays readable where a partial fill
+    // ends mid-pill (the v1 INFERNO label bled past its red fill).
+    ctx.font = '900 14px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText(SPICE_LEVELS[i].name, x + 43, H - 85);
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(58,28,13,.9)';
+    ctx.strokeText(SPICE_LEVELS[i].name, x + 50, H - 85);
+    ctx.fillStyle = '#fff3d6';
+    ctx.fillText(SPICE_LEVELS[i].name, x + 50, H - 85);
   }
   ctx.font = '700 15px Arial';
   ctx.fillStyle = '#ffd94d';
@@ -493,8 +509,16 @@ function drawHud() {
     ctx.fillStyle = '#fff3d6';
     ctx.fillText('on the grid — first to cross the line after lap 3 wins the bowl', W / 2, H / 2 + 6);
   } else if (state.banner && state.time < state.bannerUntil) {
-    ctx.font = '900 64px Arial';
+    // Dark ribbon behind the banner so INFERNO! / FINAL LAP! stays legible
+    // over the busy pack instead of fighting the track colours.
     ctx.textAlign = 'center';
+    ctx.font = '900 64px Arial';
+    const tw = ctx.measureText(state.banner.text).width;
+    ctx.font = 'italic 700 24px Georgia, serif';
+    const sw = state.banner.sub ? ctx.measureText(state.banner.sub).width : 0;
+    const bw = Math.max(tw, sw) + 72, bh = state.banner.sub ? 122 : 88;
+    plaque(W / 2 - bw / 2, 196 - 54, bw, bh, 'rgba(58,28,13,.78)');
+    ctx.font = '900 64px Arial';
     ctx.lineWidth = 11; ctx.strokeStyle = PALETTE.ink;
     ctx.strokeText(state.banner.text, W / 2, 196);
     ctx.fillStyle = '#ffd94d';
