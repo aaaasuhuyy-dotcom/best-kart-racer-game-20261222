@@ -397,15 +397,17 @@ const fmtTime = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).pad
 function drawHud() {
   const p = player();
   const lvl = spiceLevel(p.spice);
-  // Title ribbon.
-  plaque(18, 14, 482, 66, 'rgba(168,35,15,.92)');
+  // Title ribbon, with the full count plaque under it: racers/laps/spice
+  // on one line, items/obstacles/puddles on the next, all true in code.
+  plaque(18, 14, 482, 86, 'rgba(168,35,15,.92)');
   ctx.fillStyle = '#fff3d6';
   ctx.font = 'italic 900 31px Georgia, serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('BAKSO BOWL GRAND PRIX', 36, 40);
+  ctx.fillText('BAKSO BOWL GRAND PRIX', 36, 37);
   ctx.font = '700 16px Arial';
   ctx.fillStyle = '#ffd94d';
-  ctx.fillText('8 racers · 3 laps · 4 spice levels · 4 items', 37, 66);
+  ctx.fillText('8 racers · 3 laps · 4 spice levels', 37, 62);
+  ctx.fillText('4 items · 8 obstacles · 4 broth puddles', 37, 84);
   // Lap + clock.
   plaque(W - 252, 14, 234, 66);
   ctx.fillStyle = '#fff3d6';
@@ -424,9 +426,9 @@ function drawHud() {
   ctx.fillStyle = '#ffd94d';
   ctx.fillText('/ 8', W / 2 + 52, 58);
   // Standings.
-  plaque(18, 94, 196, 8 * 27 + 16);
+  plaque(18, 108, 196, 8 * 27 + 16);
   standings().forEach((k, i) => {
-    const y = 94 + 22 + i * 27;
+    const y = 108 + 22 + i * 27;
     ctx.beginPath();
     ctx.arc(42, y, 9, 0, Math.PI * 2);
     ctx.fillStyle = k.color; ctx.fill();
@@ -512,23 +514,23 @@ function drawHud() {
     // Dark ribbon behind the banner so INFERNO! / FINAL LAP! stays legible
     // over the busy pack instead of fighting the track colours.
     ctx.textAlign = 'center';
-    ctx.font = '900 64px Arial';
+    ctx.font = '900 52px Arial';
     const tw = ctx.measureText(state.banner.text).width;
-    ctx.font = 'italic 700 24px Georgia, serif';
+    ctx.font = 'italic 700 21px Georgia, serif';
     const sw = state.banner.sub ? ctx.measureText(state.banner.sub).width : 0;
-    const bw = Math.max(tw, sw) + 72, bh = state.banner.sub ? 122 : 88;
-    plaque(W / 2 - bw / 2, 196 - 54, bw, bh, 'rgba(58,28,13,.78)');
-    ctx.font = '900 64px Arial';
-    ctx.lineWidth = 11; ctx.strokeStyle = PALETTE.ink;
-    ctx.strokeText(state.banner.text, W / 2, 196);
+    const bw = Math.max(tw, sw) + 64, bh = state.banner.sub ? 100 : 76;
+    plaque(W / 2 - bw / 2, 170 - 44, bw, bh, 'rgba(58,28,13,.78)');
+    ctx.font = '900 52px Arial';
+    ctx.lineWidth = 10; ctx.strokeStyle = PALETTE.ink;
+    ctx.strokeText(state.banner.text, W / 2, 170);
     ctx.fillStyle = '#ffd94d';
-    ctx.fillText(state.banner.text, W / 2, 196);
+    ctx.fillText(state.banner.text, W / 2, 170);
     if (state.banner.sub) {
-      ctx.font = 'italic 700 24px Georgia, serif';
+      ctx.font = 'italic 700 21px Georgia, serif';
       ctx.lineWidth = 6;
-      ctx.strokeText(state.banner.sub, W / 2, 238);
+      ctx.strokeText(state.banner.sub, W / 2, 206);
       ctx.fillStyle = '#fff3d6';
-      ctx.fillText(state.banner.sub, W / 2, 238);
+      ctx.fillText(state.banner.sub, W / 2, 206);
     }
   }
   if (state.phase === 'finished') drawResults();
@@ -603,11 +605,13 @@ function stageShot(kind) {
   }
   state.phase = 'racing';
   if (kind === 'cover') {
-    // Lap 2, pack bunched at the start straight: checkered line, item pads,
-    // player mid-drift at HOT with flames, rivals all around.
+    // Lap 2 on the start straight, field spread along the rim so all eight
+    // racers are separately visible and countable (the cover must prove the
+    // "8 Soup Racers" title claim): checkered line, item pads, player
+    // mid-drift at INFERNO, broth steaming inside the bowl below the rim.
     state.raceTime = 96.4;
-    const spots = [[706, -34, 96], [716, 44, 55], [700, 58, 40], [694, -62, 66],
-      [724, -12, 30], [688, 8, 74], [712, -74, 48], [682, -40, 22]];
+    const spots = [[706, -34, 96], [690, 50, 55], [722, 46, 40], [674, -56, 66],
+      [738, -16, 30], [658, 12, 74], [754, -56, 48], [642, -42, 22]];
     state.karts.forEach((k, i) => {
       place(k, spots[i][0], spots[i][1], spots[i][2]);
       k.lap = 2;
@@ -618,9 +622,11 @@ function stageShot(kind) {
     p.item = ITEMS[0];
     state.karts[2].shield = 5;
     state.karts[5].star = 4;
+    state.karts[5].drifting = true;
+    state.karts[3].drifting = true;
     p.lastLevel = 3;
     banner('INFERNO! 🌶🌶🌶🌶', 'drift = spicier = faster (and greasier)', 99);
-    state.camera = { x: p.x + 60, y: p.y - 64, zoom: 0.97 };
+    state.camera = { x: p.x + 30, y: p.y - 130, zoom: 0.8 };
   } else if (kind === 'drift') {
     state.raceTime = 141.2;
     const spots = [[238, -20, 97], [252, 40, 61], [226, 55, 44], [262, -48, 70],
@@ -655,8 +661,27 @@ function stageShot(kind) {
     burst(p.x, p.y, '#ffd94d', 40, 300);
     state.camera = { x: p.x + 40, y: p.y, zoom: 0.94 };
   }
-  // Pre-roll particles so flames read in a still frame.
-  for (let i = 0; i < 26; i++) update(1 / 30);
+  // Pre-roll particles so flames read in a still frame. The cover gets a
+  // shorter pre-roll so the spread field stays where it was staged.
+  const preRoll = kind === 'cover' ? 8 : 26;
+  for (let i = 0; i < preRoll; i++) update(1 / 30);
+  if (kind === 'cover') {
+    // Seed a clear drift flame trail behind each drifting kart, so the
+    // "spicy drift" mechanic reads in the still cover frame, not just live.
+    for (const k of state.karts.filter((kart) => kart.drifting)) {
+      const lvl = spiceLevel(k.spice);
+      for (let i = 0; i < 16; i++) {
+        const back = 54 + i * 9;
+        state.particles.push({
+          x: k.x - Math.cos(k.angle) * back + (rnd() - 0.5) * 26,
+          y: k.y - Math.sin(k.angle) * back + (rnd() - 0.5) * 26,
+          vx: -Math.cos(k.angle) * 60, vy: -Math.sin(k.angle) * 60 - 30,
+          life: 0.45, color: SPICE_LEVELS[lvl].color,
+          size: 10 + lvl * 4 + rnd() * 7, flame: true,
+        });
+      }
+    }
+  }
   state.bannerUntil = state.time + 99;
 }
 
@@ -685,7 +710,9 @@ loadImages().then(() => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!shot) update(dt);
-    else { state.time += dt; state.particles = state.particles.filter((p) => (p.life -= dt) > 0); for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; } }
+    // Staged screenshots stay frozen exactly as staged, particles included,
+    // so the frame is deterministic whenever it is captured.
+    else state.time += dt;
     drawWorld();
     drawHud();
     requestAnimationFrame(frame);
